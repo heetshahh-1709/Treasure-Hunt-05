@@ -1,449 +1,273 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  MapPin, 
-  Search, 
-  Plus, 
-  Trash2, 
-  Settings, 
-  ArrowLeft, 
-  Save, 
-  Unlock, 
-  Skull, 
-  Gem,
-  Share2,
-  Download,
-  Upload
-} from 'lucide-react';
-
-// --- Components ---
-
-// 1. Main Application Component
-export default function App() {
-  const [view, setView] = useState('menu'); // 'menu', 'admin', 'hunter'
-  const [gameData, setGameData] = useState([]);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
-
-  // Load data from localStorage on startup
-  useEffect(() => {
-    const savedData = localStorage.getItem('treasureHuntData');
-    if (savedData) {
-      try {
-        setGameData(JSON.parse(savedData));
-      } catch (e) {
-        console.error("Failed to load data", e);
-      }
-    } else {
-      // Default sample data for first-time users
-      const initialData = [
-        { id: 1, code: 'START', location: 'The Big Oak Tree', hint: 'Look inside the hollow trunk.' },
-        { id: 2, code: 'GOLD', location: 'Under the Blue Bench', hint: 'It is taped to the bottom.' }
-      ];
-      setGameData(initialData);
-      localStorage.setItem('treasureHuntData', JSON.stringify(initialData));
-    }
-  }, []);
-
-  // Save data whenever it changes
-  useEffect(() => {
-    localStorage.setItem('treasureHuntData', JSON.stringify(gameData));
-  }, [gameData]);
-
-  const triggerToast = (msg) => {
-    setToastMsg(msg);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
-  const handleImport = (jsonData) => {
-    try {
-      const parsed = JSON.parse(jsonData);
-      if (Array.isArray(parsed)) {
-        setGameData(parsed);
-        triggerToast('Game data loaded successfully!');
-      } else {
-        triggerToast('Invalid data format.');
-      }
-    } catch (e) {
-      triggerToast('Error reading data.');
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-amber-500 selection:text-slate-900">
-      {/* Toast Notification */}
-      {showToast && (
-        <div className="fixed top-5 left-1/2 transform -translate-x-1/2 bg-amber-500 text-slate-900 px-6 py-3 rounded-full font-bold shadow-lg z-50 animate-bounce">
-          {toastMsg}
-        </div>
-      )}
-
-      {/* View Switcher */}
-      {view === 'menu' && (
-        <MainMenu onSelect={setView} />
-      )}
-      
-      {view === 'admin' && (
-        <AdminPanel 
-          data={gameData} 
-          setData={setGameData} 
-          onBack={() => setView('menu')} 
-          onToast={triggerToast}
-          onImport={handleImport}
-        />
-      )}
-
-      {view === 'hunter' && (
-        <HunterView 
-          data={gameData} 
-          onBack={() => setView('menu')} 
-        />
-      )}
-    </div>
-  );
-}
-
-// 2. Main Menu Component
-function MainMenu({ onSelect }) {
-  return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-6 text-center space-y-8 bg-gradient-to-br from-slate-900 to-slate-800">
-      <div className="bg-amber-500 p-4 rounded-full shadow-[0_0_30px_rgba(245,158,11,0.4)]">
-        <MapPin size={64} className="text-slate-900" />
-      </div>
-      
-      <div>
-        <h1 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-amber-600 mb-2">
-          Treasure Hunt
-        </h1>
-        <p className="text-slate-400 text-lg">Choose your role to begin</p>
-      </div>
-
-      <div className="flex flex-col w-full max-w-sm space-y-4">
-        <button 
-          onClick={() => onSelect('hunter')}
-          className="group relative w-full bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-amber-500 p-6 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl flex items-center justify-between"
-        >
-          <div className="text-left">
-            <h3 className="text-2xl font-bold text-white group-hover:text-amber-400 transition-colors">I am a Hunter</h3>
-            <p className="text-sm text-slate-500">I found a code and need answers.</p>
-          </div>
-          <Search className="text-slate-600 group-hover:text-amber-400 transition-colors" size={32} />
-        </button>
-
-        <button 
-          onClick={() => onSelect('admin')}
-          className="group relative w-full bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-indigo-500 p-6 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl flex items-center justify-between"
-        >
-          <div className="text-left">
-            <h3 className="text-2xl font-bold text-white group-hover:text-indigo-400 transition-colors">Game Master</h3>
-            <p className="text-sm text-slate-500">I want to create a new hunt.</p>
-          </div>
-          <Settings className="text-slate-600 group-hover:text-indigo-400 transition-colors" size={32} />
-        </button>
-      </div>
-      
-      <p className="absolute bottom-6 text-xs text-slate-600">
-        Local Storage Enabled • No Server Required
-      </p>
-    </div>
-  );
-}
-
-// 3. Admin Panel (Game Master)
-function AdminPanel({ data, setData, onBack, onToast, onImport }) {
-  const [newCode, setNewCode] = useState('');
-  const [newLocation, setNewLocation] = useState('');
-  const [newHint, setNewHint] = useState('');
-  const [isImporting, setIsImporting] = useState(false);
-  const [importText, setImportText] = useState('');
-
-  const handleAdd = (e) => {
-    e.preventDefault();
-    if (!newCode || !newLocation) {
-      onToast("Code and Location are required!");
-      return;
-    }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treasure Hunt</title>
     
-    // Check for duplicates
-    if (data.some(item => item.code.toUpperCase() === newCode.toUpperCase())) {
-      onToast("That code already exists!");
-      return;
-    }
-
-    const newItem = {
-      id: Date.now(),
-      code: newCode.toUpperCase(),
-      location: newLocation,
-      hint: newHint
-    };
-
-    setData([...data, newItem]);
-    setNewCode('');
-    setNewLocation('');
-    setNewHint('');
-    onToast("Location added successfully!");
-  };
-
-  const handleDelete = (id) => {
-    if(window.confirm("Are you sure you want to delete this code?")) {
-      setData(data.filter(item => item.id !== id));
-      onToast("Deleted.");
-    }
-  };
-
-  const copyConfig = () => {
-    navigator.clipboard.writeText(JSON.stringify(data));
-    onToast("Game data copied to clipboard! Send this text to players.");
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-900 p-4 md:p-8 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8 max-w-2xl mx-auto">
-        <button onClick={onBack} className="p-2 hover:bg-slate-800 rounded-full transition-colors text-slate-400 hover:text-white">
-          <ArrowLeft size={24} />
-        </button>
-        <h2 className="text-xl font-bold text-indigo-400 flex items-center gap-2">
-          <Settings size={20} /> Game Master Panel
-        </h2>
-        <div className="w-10"></div> {/* Spacer for centering */}
-      </div>
-
-      <div className="max-w-2xl mx-auto space-y-8">
-        
-        {/* Add New Card */}
-        <div className="bg-slate-800/50 border border-slate-700 p-6 rounded-2xl shadow-lg backdrop-blur-sm">
-          <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <Plus size={20} className="text-green-500" /> Add New Location
-          </h3>
-          <form onSubmit={handleAdd} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Secret Code</label>
-              <input 
-                type="text" 
-                value={newCode}
-                onChange={(e) => setNewCode(e.target.value)}
-                placeholder="e.g. DRAGON"
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors font-mono uppercase"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Location Name</label>
-              <input 
-                type="text" 
-                value={newLocation}
-                onChange={(e) => setNewLocation(e.target.value)}
-                placeholder="e.g. Under the doormat"
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Hint (Optional)</label>
-              <input 
-                type="text" 
-                value={newHint}
-                onChange={(e) => setNewHint(e.target.value)}
-                placeholder="e.g. It's somewhere you wipe your feet..."
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-colors"
-              />
-            </div>
-            <button 
-              type="submit"
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
-            >
-              <Save size={18} /> Save Location
-            </button>
-          </form>
-        </div>
-
-        {/* List of Codes */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-slate-300 px-2">Active Codes ({data.length})</h3>
-          {data.length === 0 ? (
-            <div className="text-center p-8 text-slate-500 bg-slate-800/30 rounded-2xl border border-dashed border-slate-700">
-              No codes added yet. Add one above!
-            </div>
-          ) : (
-            data.map((item) => (
-              <div key={item.id} className="group bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center justify-between hover:border-slate-600 transition-all">
-                <div>
-                  <div className="font-mono font-bold text-amber-500 text-lg">{item.code}</div>
-                  <div className="text-white font-medium">{item.location}</div>
-                  {item.hint && <div className="text-slate-400 text-sm italic">"{item.hint}"</div>}
-                </div>
-                <button 
-                  onClick={() => handleDelete(item.id)}
-                  className="p-2 text-slate-600 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                  title="Delete"
-                >
-                  <Trash2 size={20} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Export/Import Tools */}
-        <div className="pt-8 border-t border-slate-800">
-           <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Data Tools</h3>
-           <div className="flex gap-4">
-             <button 
-                onClick={copyConfig}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl border border-slate-700 flex items-center justify-center gap-2 text-sm font-medium transition-colors"
-             >
-               <Share2 size={16} /> Copy Game Data
-             </button>
-             <button 
-                onClick={() => setIsImporting(!isImporting)}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-xl border border-slate-700 flex items-center justify-center gap-2 text-sm font-medium transition-colors"
-             >
-               <Download size={16} /> Load Game Data
-             </button>
-           </div>
-           
-           {isImporting && (
-             <div className="mt-4 animate-fade-in">
-               <textarea 
-                  value={importText}
-                  onChange={(e) => setImportText(e.target.value)}
-                  placeholder="Paste game data here..."
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-400 h-24 mb-2 focus:outline-none focus:border-indigo-500"
-               />
-               <button 
-                 onClick={() => { onImport(importText); setIsImporting(false); }}
-                 className="w-full bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2"
-               >
-                 <Upload size={14} /> Import Data
-               </button>
-             </div>
-           )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// 4. Hunter View (Player)
-function HunterView({ data, onBack }) {
-  const [input, setInput] = useState('');
-  const [result, setResult] = useState(null); // null, 'success', 'fail'
-  const [foundLocation, setFoundLocation] = useState(null);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-
-    const match = data.find(item => item.code.toUpperCase() === input.trim().toUpperCase());
+    <!-- 1. Load Tailwind CSS (Styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-    if (match) {
-      setResult('success');
-      setFoundLocation(match);
-    } else {
-      setResult('fail');
-      setFoundLocation(null);
-      setTimeout(() => setResult(null), 2000); // Reset fail state after 2s
-    }
-  };
+    <!-- 2. Load React & ReactDOM (The Engine) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Load Babel (Translator for JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  const resetSearch = () => {
-    setResult(null);
-    setInput('');
-    setFoundLocation(null);
-  };
+    <!-- Custom Styles for Animations -->
+    <style>
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .animate-shake { animation: shake 0.2s ease-in-out 3; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100">
 
-  return (
-    <div className="min-h-screen bg-slate-900 flex flex-col relative overflow-hidden">
-      {/* Back Button */}
-      <div className="absolute top-4 left-4 z-10">
-        <button onClick={onBack} className="p-2 bg-slate-800/50 hover:bg-slate-700 rounded-full text-white backdrop-blur-md transition-all">
-          <ArrowLeft size={24} />
-        </button>
-      </div>
+    <div id="root"></div>
 
-      {/* Content */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-lg mx-auto z-10">
-        
-        {/* Success State */}
-        {result === 'success' && foundLocation ? (
-          <div className="w-full animate-in fade-in zoom-in duration-300">
-            <div className="bg-gradient-to-br from-green-500 to-emerald-700 p-1 rounded-3xl shadow-[0_0_50px_rgba(16,185,129,0.4)]">
-              <div className="bg-slate-900 rounded-[22px] p-8 text-center space-y-6">
-                <div className="mx-auto bg-green-500/20 w-20 h-20 rounded-full flex items-center justify-center mb-4">
-                  <Unlock size={40} className="text-green-500" />
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS (SVG Data) ---
+        const Icons = {
+            MapPin: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
+            Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            Settings: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.39a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+            ArrowLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>,
+            Trash2: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>,
+            Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+            Save: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+            Unlock: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>,
+            Skull: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"/></svg>,
+            Gem: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/></svg>,
+            Share2: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>,
+            Download: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
+            Upload: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        };
+
+        // --- APP COMPONENTS ---
+
+        function App() {
+            const [view, setView] = useState('menu'); 
+            const [gameData, setGameData] = useState([]);
+            const [showToast, setShowToast] = useState(false);
+            const [toastMsg, setToastMsg] = useState('');
+
+            useEffect(() => {
+                const savedData = localStorage.getItem('treasureHuntData');
+                if (savedData) {
+                    try { setGameData(JSON.parse(savedData)); } 
+                    catch (e) { console.error("Failed to load data", e); }
+                } else {
+                    const initialData = [
+                        { id: 1, code: 'START', location: 'The Big Oak Tree', hint: 'Look inside the hollow trunk.' },
+                        { id: 2, code: 'GOLD', location: 'Under the Blue Bench', hint: 'It is taped to the bottom.' }
+                    ];
+                    setGameData(initialData);
+                    localStorage.setItem('treasureHuntData', JSON.stringify(initialData));
+                }
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('treasureHuntData', JSON.stringify(gameData));
+            }, [gameData]);
+
+            const triggerToast = (msg) => {
+                setToastMsg(msg);
+                setShowToast(true);
+                setTimeout(() => setShowToast(false), 3000);
+            };
+
+            const handleImport = (jsonData) => {
+                try {
+                    const parsed = JSON.parse(jsonData);
+                    if (Array.isArray(parsed)) {
+                        setGameData(parsed);
+                        triggerToast('Game data loaded successfully!');
+                    } else {
+                        triggerToast('Invalid data format.');
+                    }
+                } catch (e) {
+                    triggerToast('Error reading data.');
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 text-slate-100 font-sans">
+                    {showToast && (
+                        <div className="fixed top-5 left-1/2 transform -translate-x-1/2 bg-amber-500 text-slate-900 px-6 py-3 rounded-full font-bold shadow-lg z-50 animate-bounce">
+                            {toastMsg}
+                        </div>
+                    )}
+                    {view === 'menu' && <MainMenu onSelect={setView} />}
+                    {view === 'admin' && <AdminPanel data={gameData} setData={setGameData} onBack={() => setView('menu')} onToast={triggerToast} onImport={handleImport} />}
+                    {view === 'hunter' && <HunterView data={gameData} onBack={() => setView('menu')} />}
                 </div>
-                <div>
-                  <h2 className="text-3xl font-black text-white mb-2">FOUND IT!</h2>
-                  <p className="text-slate-400 uppercase tracking-widest text-xs font-bold">Location Revealed</p>
+            );
+        }
+
+        function MainMenu({ onSelect }) {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-6 text-center space-y-8 bg-gradient-to-br from-slate-900 to-slate-800">
+                    <div className="bg-amber-500 p-4 rounded-full shadow-[0_0_30px_rgba(245,158,11,0.4)]">
+                        <Icons.MapPin />
+                    </div>
+                    <div>
+                        <h1 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-amber-600 mb-2">Treasure Hunt</h1>
+                        <p className="text-slate-400 text-lg">Choose your role to begin</p>
+                    </div>
+                    <div className="flex flex-col w-full max-w-sm space-y-4">
+                        <button onClick={() => onSelect('hunter')} className="group relative w-full bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-amber-500 p-6 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl flex items-center justify-between">
+                            <div className="text-left">
+                                <h3 className="text-2xl font-bold text-white group-hover:text-amber-400">I am a Hunter</h3>
+                                <p className="text-sm text-slate-500">I found a code.</p>
+                            </div>
+                            <div className="text-slate-600 group-hover:text-amber-400"><Icons.Search /></div>
+                        </button>
+                        <button onClick={() => onSelect('admin')} className="group relative w-full bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-indigo-500 p-6 rounded-2xl transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl flex items-center justify-between">
+                            <div className="text-left">
+                                <h3 className="text-2xl font-bold text-white group-hover:text-indigo-400">Game Master</h3>
+                                <p className="text-sm text-slate-500">Create a new hunt.</p>
+                            </div>
+                            <div className="text-slate-600 group-hover:text-indigo-400"><Icons.Settings /></div>
+                        </button>
+                    </div>
                 </div>
-                
-                <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-                  <p className="text-xl md:text-2xl font-bold text-amber-400 leading-relaxed">
-                    {foundLocation.location}
-                  </p>
+            );
+        }
+
+        function AdminPanel({ data, setData, onBack, onToast, onImport }) {
+            const [newCode, setNewCode] = useState('');
+            const [newLocation, setNewLocation] = useState('');
+            const [newHint, setNewHint] = useState('');
+            const [isImporting, setIsImporting] = useState(false);
+            const [importText, setImportText] = useState('');
+
+            const handleAdd = (e) => {
+                e.preventDefault();
+                if (!newCode || !newLocation) { onToast("Code & Location required!"); return; }
+                if (data.some(item => item.code.toUpperCase() === newCode.toUpperCase())) { onToast("Code exists!"); return; }
+                setData([...data, { id: Date.now(), code: newCode.toUpperCase(), location: newLocation, hint: newHint }]);
+                setNewCode(''); setNewLocation(''); setNewHint('');
+                onToast("Location added!");
+            };
+
+            const handleDelete = (id) => {
+                if(window.confirm("Delete this code?")) {
+                    setData(data.filter(item => item.id !== id));
+                    onToast("Deleted.");
+                }
+            };
+
+            const copyConfig = () => {
+                navigator.clipboard.writeText(JSON.stringify(data));
+                onToast("Game data copied to clipboard!");
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 p-4 md:p-8 pb-24">
+                    <div className="flex items-center justify-between mb-8 max-w-2xl mx-auto">
+                        <button onClick={onBack} className="p-2 hover:bg-slate-800 rounded-full text-slate-400 hover:text-white"><Icons.ArrowLeft /></button>
+                        <h2 className="text-xl font-bold text-indigo-400 flex items-center gap-2">Game Master</h2>
+                        <div className="w-6"></div>
+                    </div>
+                    <div className="max-w-2xl mx-auto space-y-8">
+                        <div className="bg-slate-800/50 border border-slate-700 p-6 rounded-2xl shadow-lg">
+                            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2"><span className="text-green-500"><Icons.Plus/></span> Add New Location</h3>
+                            <form onSubmit={handleAdd} className="space-y-4">
+                                <input type="text" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="Code (e.g. TREE)" className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600 uppercase" />
+                                <input type="text" value={newLocation} onChange={(e) => setNewLocation(e.target.value)} placeholder="Location Name" className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600" />
+                                <input type="text" value={newHint} onChange={(e) => setNewHint(e.target.value)} placeholder="Hint (Optional)" className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white placeholder-slate-600" />
+                                <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg flex justify-center gap-2"><Icons.Save /> Save</button>
+                            </form>
+                        </div>
+                        <div className="space-y-4">
+                            {data.map((item) => (
+                                <div key={item.id} className="bg-slate-800 border border-slate-700 p-4 rounded-xl flex items-center justify-between">
+                                    <div>
+                                        <div className="font-mono font-bold text-amber-500 text-lg">{item.code}</div>
+                                        <div className="text-white">{item.location}</div>
+                                        {item.hint && <div className="text-slate-400 text-sm italic">"{item.hint}"</div>}
+                                    </div>
+                                    <button onClick={() => handleDelete(item.id)} className="p-2 text-slate-600 hover:text-red-500"><Icons.Trash2 /></button>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="pt-8 border-t border-slate-800">
+                           <div className="flex gap-4">
+                             <button onClick={copyConfig} className="flex-1 bg-slate-800 text-slate-300 py-3 rounded-xl border border-slate-700 flex justify-center gap-2 text-sm font-bold"><Icons.Share2 /> Copy Data</button>
+                             <button onClick={() => setIsImporting(!isImporting)} className="flex-1 bg-slate-800 text-slate-300 py-3 rounded-xl border border-slate-700 flex justify-center gap-2 text-sm font-bold"><Icons.Download /> Load Data</button>
+                           </div>
+                           {isImporting && (
+                             <div className="mt-4">
+                               <textarea value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Paste game data..." className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-400 h-24 mb-2" />
+                               <button onClick={() => { onImport(importText); setIsImporting(false); }} className="w-full bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg text-sm font-bold flex justify-center gap-2"><Icons.Upload /> Import</button>
+                             </div>
+                           )}
+                        </div>
+                    </div>
                 </div>
+            );
+        }
 
-                {foundLocation.hint && (
-                  <div className="text-sm text-slate-400 bg-slate-800/50 p-3 rounded-lg">
-                    <span className="font-bold text-slate-300">Hint:</span> {foundLocation.hint}
-                  </div>
-                )}
+        function HunterView({ data, onBack }) {
+            const [input, setInput] = useState('');
+            const [result, setResult] = useState(null);
+            const [foundLocation, setFoundLocation] = useState(null);
 
-                <button 
-                  onClick={resetSearch}
-                  className="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-xl transition-colors"
-                >
-                  Enter Next Code
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Search State */
-          <div className="w-full space-y-8">
-            <div className="text-center space-y-2">
-              <div className="inline-block p-4 bg-amber-500/10 rounded-full mb-4 animate-pulse">
-                <Gem size={48} className="text-amber-500" />
-              </div>
-              <h2 className="text-3xl font-bold text-white">Enter The Code</h2>
-              <p className="text-slate-400">Type the secret code to reveal the next location.</p>
-            </div>
+            const handleSearch = (e) => {
+                e.preventDefault();
+                if (!input.trim()) return;
+                const match = data.find(item => item.code.toUpperCase() === input.trim().toUpperCase());
+                if (match) { setResult('success'); setFoundLocation(match); } 
+                else { setResult('fail'); setTimeout(() => setResult(null), 2000); }
+            };
 
-            <form onSubmit={handleSearch} className="relative w-full group">
-              <input 
-                type="text" 
-                value={input}
-                onChange={(e) => { setInput(e.target.value); setResult(null); }}
-                placeholder="SECRET CODE"
-                className={`
-                  w-full bg-slate-800 text-center text-2xl font-black tracking-[0.2em] py-6 rounded-2xl border-2 
-                  focus:outline-none focus:ring-4 transition-all uppercase placeholder-slate-600
-                  ${result === 'fail' 
-                    ? 'border-red-500 text-red-500 focus:ring-red-500/20 animate-shake' 
-                    : 'border-slate-700 text-white focus:border-amber-500 focus:ring-amber-500/20'}
-                `}
-              />
-              <button 
-                type="submit"
-                className="absolute right-3 top-3 bottom-3 aspect-square bg-amber-500 hover:bg-amber-400 rounded-xl flex items-center justify-center text-slate-900 transition-colors shadow-lg"
-              >
-                <Search size={28} strokeWidth={3} />
-              </button>
-            </form>
+            return (
+                <div className="min-h-screen bg-slate-900 flex flex-col relative overflow-hidden">
+                    <div className="absolute top-4 left-4 z-10">
+                        <button onClick={onBack} className="p-2 bg-slate-800/50 hover:bg-slate-700 rounded-full text-white backdrop-blur-md"><Icons.ArrowLeft /></button>
+                    </div>
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-lg mx-auto z-10">
+                        {result === 'success' && foundLocation ? (
+                            <div className="w-full fade-in">
+                                <div className="bg-gradient-to-br from-green-500 to-emerald-700 p-1 rounded-3xl shadow-[0_0_50px_rgba(16,185,129,0.4)]">
+                                    <div className="bg-slate-900 rounded-[22px] p-8 text-center space-y-6">
+                                        <div className="mx-auto bg-green-500/20 w-20 h-20 rounded-full flex items-center justify-center mb-4"><span className="text-green-500"><Icons.Unlock /></span></div>
+                                        <h2 className="text-3xl font-black text-white">FOUND IT!</h2>
+                                        <div className="bg-slate-800 rounded-xl p-6 border border-slate-700"><p className="text-xl font-bold text-amber-400">{foundLocation.location}</p></div>
+                                        {foundLocation.hint && <div className="text-sm text-slate-400 bg-slate-800/50 p-3 rounded-lg"><span className="font-bold text-slate-300">Hint:</span> {foundLocation.hint}</div>}
+                                        <button onClick={() => { setResult(null); setInput(''); }} className="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-xl">Next Code</button>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="w-full space-y-8">
+                                <div className="text-center space-y-2">
+                                    <div className="inline-block p-4 bg-amber-500/10 rounded-full mb-4 animate-pulse"><span className="text-amber-500"><Icons.Gem /></span></div>
+                                    <h2 className="text-3xl font-bold text-white">Enter The Code</h2>
+                                </div>
+                                <form onSubmit={handleSearch} className="relative w-full">
+                                    <input type="text" value={input} onChange={(e) => { setInput(e.target.value); setResult(null); }} placeholder="SECRET CODE" className={`w-full bg-slate-800 text-center text-2xl font-black tracking-[0.2em] py-6 rounded-2xl border-2 focus:outline-none uppercase placeholder-slate-600 ${result === 'fail' ? 'border-red-500 text-red-500 animate-shake' : 'border-slate-700 text-white focus:border-amber-500'}`} />
+                                    <button type="submit" className="absolute right-3 top-3 bottom-3 aspect-square bg-amber-500 hover:bg-amber-400 rounded-xl flex items-center justify-center text-slate-900 shadow-lg"><Icons.Search /></button>
+                                </form>
+                                {result === 'fail' && <div className="text-center text-red-400 font-bold flex justify-center gap-2"><Icons.Skull /> Invalid Code.</div>}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
 
-            {result === 'fail' && (
-              <div className="text-center text-red-400 font-bold flex items-center justify-center gap-2 animate-bounce">
-                <Skull size={20} /> Invalid Code. Try again.
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
 
-      {/* Decorative Background Elements */}
-      <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-0 opacity-20">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-amber-500/20 blur-[100px] rounded-full mix-blend-screen"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-indigo-500/20 blur-[100px] rounded-full mix-blend-screen"></div>
-      </div>
-    </div>
-  );
-}
